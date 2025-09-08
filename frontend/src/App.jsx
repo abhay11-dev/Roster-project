@@ -1,255 +1,285 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import {
+  Search,
+  BarChart3,
+  RefreshCw,
+} from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  PieChart, Pie, Cell, LineChart, Line, Legend
+} from "recharts";
+
+import { fetchRoster, fetchRosterExplanation } from "./api";
 
 function App() {
   const [roster, setRoster] = useState([]);
   const [explanation, setExplanation] = useState("");
   const [language, setLanguage] = useState("English");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    const fetchRoster = async () => {
+    const fetchRosterData = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/roster");
-        setRoster(res.data.roster);
+        const res = await fetch("http://localhost:5000/api/roster");
+        const data = await res.json();
+        setRoster(data.roster || []);
       } catch (err) {
-        console.error(err);
+        console.error("Error fetching roster:", err);
+      } finally {
+        setIsLoading(false);
       }
     };
-    fetchRoster();
+    fetchRosterData();
   }, []);
 
   const handleTranslate = async () => {
+    setIsGenerating(true);
     try {
-      const response = await axios.post("http://localhost:5000/api/roster/explain", {
-        data: roster,
-        language: language,
-      });
-      setExplanation(response.data.explanation);
-    } catch (error) {
-      console.error(error);
+      const data = await fetchRosterExplanation(language);
+      setExplanation(data.explanation);
+    } catch (err) {
+      console.error("Error generating explanation:", err);
+    } finally {
+      setIsGenerating(false);
     }
   };
 
-  return (
-    <div
-      style={{
-        fontFamily: "Inter, Poppins, Segoe UI, sans-serif",
-        padding: "40px",
-        maxWidth: "1200px",
-        margin: "0 auto",
-        background: "linear-gradient(135deg, #eef2f3, #dfe9f3)",
-        minHeight: "100vh",
-        color: "#2c3e50",
-      }}
-    >
-      {/* Title */}
-      <h1
-        style={{
-          textAlign: "center",
-          marginBottom: "40px",
-          fontSize: "2.8rem",
-          fontWeight: "800",
-          background: "linear-gradient(90deg, #2c3e50, #3498db)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          letterSpacing: "1px",
-        }}
-      >
-        📊 Roster Intelligence Dashboard
-      </h1>
+  const filteredRoster = roster.length > 1
+    ? roster.slice(1).filter((row) =>
+        row.some((cell) =>
+          cell.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+      )
+    : [];
 
-      {/* Table Container */}
+  if (isLoading) {
+    return (
       <div
         style={{
-          background: "rgba(255, 255, 255, 0.85)",
-          backdropFilter: "blur(12px)",
-          padding: "25px",
-          borderRadius: "18px",
-          boxShadow: "0 12px 28px rgba(0,0,0,0.15)",
-          marginBottom: "40px",
-          overflowX: "auto",
-          transition: "transform 0.3s ease",
-        }}
-        onMouseOver={(e) => (e.currentTarget.style.transform = "translateY(-4px)")}
-        onMouseOut={(e) => (e.currentTarget.style.transform = "translateY(0)")}
-      >
-        <table
-          style={{
-            width: "100%",
-            borderCollapse: "separate",
-            borderSpacing: "0",
-            textAlign: "center",
-            fontSize: "1rem",
-          }}
-        >
-          <thead>
-            {roster.length > 0 && (
-              <tr
-                style={{
-                  background: "linear-gradient(90deg, #2c3e50, #3498db)",
-                  color: "#fff",
-                  fontWeight: "600",
-                }}
-              >
-                {roster[0].map((header, i) => (
-                  <th
-                    key={i}
-                    style={{
-                      padding: "16px",
-                      border: "none",
-                      fontSize: "1.05rem",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.5px",
-                    }}
-                  >
-                    {header}
-                  </th>
-                ))}
-              </tr>
-            )}
-          </thead>
-          <tbody>
-            {roster.slice(1).map((row, i) => (
-              <tr
-                key={i}
-                style={{
-                  background: i % 2 === 0 ? "rgba(255,255,255,0.9)" : "rgba(245,247,250,0.9)",
-                  transition: "background 0.3s, transform 0.2s",
-                  cursor: "pointer",
-                }}
-                onMouseOver={(e) => {
-                  e.currentTarget.style.background = "#eaf4ff";
-                  e.currentTarget.style.transform = "scale(1.01)";
-                }}
-                onMouseOut={(e) => {
-                  e.currentTarget.style.background =
-                    i % 2 === 0 ? "rgba(255,255,255,0.9)" : "rgba(245,247,250,0.9)";
-                  e.currentTarget.style.transform = "scale(1)";
-                }}
-              >
-                {row.map((cell, j) => (
-                  <td
-                    key={j}
-                    style={{
-                      padding: "14px",
-                      borderBottom: "1px solid #e0e0e0",
-                      fontSize: "0.95rem",
-                      color: "#333",
-                    }}
-                  >
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Language Selector */}
-      <div
-        style={{
-          marginBottom: "30px",
+          minHeight: "100vh",
           display: "flex",
-          alignItems: "center",
-          gap: "14px",
           justifyContent: "center",
+          alignItems: "center",
+          background: "linear-gradient(to bottom right, #f8fafc, #e0f2fe, #e0e7ff)",
         }}
       >
-        <label style={{ fontWeight: "600", fontSize: "1.2rem", color: "#2c3e50" }}>
-          🌐 Language:
-        </label>
-        <select
-          value={language}
-          onChange={(e) => setLanguage(e.target.value)}
-          style={{
-            padding: "12px 18px",
-            borderRadius: "10px",
-            border: "1px solid #ccc",
-            fontSize: "1.05rem",
-            cursor: "pointer",
-            background: "#fff",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-            transition: "all 0.3s ease",
-          }}
-          onMouseOver={(e) => (e.currentTarget.style.border = "1px solid #3498db")}
-          onMouseOut={(e) => (e.currentTarget.style.border = "1px solid #ccc")}
-        >
-          <option>English</option>
-          <option>Japanese</option>
-          <option>Hindi</option>
-          <option>Spanish</option>
-          <option>French</option>
-          <option>German</option>
-          <option>Chinese</option>
-          <option>Korean</option>
-        </select>
+        <p style={{ fontSize: 18, color: "#64748b" }}>
+          Loading roster data...
+        </p>
       </div>
+    );
+  }
 
-      {/* Generate Button */}
-      <div style={{ textAlign: "center" }}>
-        <button
-          onClick={handleTranslate}
-          style={{
-            marginTop: "10px",
-            padding: "16px 32px",
-            fontSize: "1.1rem",
-            fontWeight: "700",
-            background: "linear-gradient(135deg, #2c3e50, #3498db)",
-            color: "#fff",
-            border: "none",
-            borderRadius: "12px",
-            cursor: "pointer",
-            boxShadow: "0 6px 16px rgba(0,0,0,0.2)",
-            transition: "all 0.3s ease",
-          }}
-          onMouseOver={(e) => (e.target.style.boxShadow = "0 10px 20px rgba(52,152,219,0.4)")}
-          onMouseOut={(e) => (e.target.style.boxShadow = "0 6px 16px rgba(0,0,0,0.2)")}
-          onMouseDown={(e) => (e.target.style.transform = "scale(0.96)")}
-          onMouseUp={(e) => (e.target.style.transform = "scale(1)")}
-        >
-          🚀 Generate Insight
-        </button>
-      </div>
+  // Analytics Data
+  const departmentData = Object.entries(
+    roster.slice(1).reduce((acc, row) => {
+      const dept = row[2];
+      acc[dept] = (acc[dept] || 0) + 1;
+      return acc;
+    }, {})
+  ).map(([name, count]) => ({ name, count }));
 
-      {/* Explanation Card */}
-      {explanation && (
-        <div
-          style={{
-            marginTop: "40px",
-            padding: "30px",
-            borderRadius: "16px",
-            background: "linear-gradient(145deg, #ffffff, #f3f3f3)",
-            boxShadow: "0 10px 24px rgba(0,0,0,0.15)",
-            transition: "transform 0.3s",
-          }}
-          onMouseOver={(e) => (e.currentTarget.style.transform = "translateY(-5px)")}
-          onMouseOut={(e) => (e.currentTarget.style.transform = "translateY(0)")}
-        >
-          <h3
-            style={{
-              marginBottom: "20px",
-              color: "#2c3e50",
-              fontWeight: "800",
-              fontSize: "1.4rem",
-              borderBottom: "2px solid #3498db",
-              paddingBottom: "8px",
-            }}
-          >
-            📖 Explanation in {language}
-          </h3>
-          <p
-            style={{
-              fontSize: "1.05rem",
-              lineHeight: "1.7",
-              color: "#444",
-              whiteSpace: "pre-wrap",
-            }}
-          >
-            {explanation}
-          </p>
+  const ageData = roster.slice(1).map((row) => ({ name: row[0], value: parseInt(row[1]) }));
+
+  const hiringData = Object.entries(
+    roster.slice(1).reduce((acc, row) => {
+      const year = new Date(row[4]).getFullYear();
+      acc[year] = (acc[year] || 0) + 1;
+      return acc;
+    }, {})
+  ).map(([year, hires]) => ({ year, hires }));
+
+  return (
+    <div style={{ minHeight: "100vh", background: "linear-gradient(to bottom right, #f8fafc, #e0f2fe, #e0e7ff)" }}>
+      {/* Header */}
+      <div style={{
+        backgroundColor: "rgba(255,255,255,0.8)",
+        backdropFilter: "blur(10px)",
+        borderBottom: "1px solid rgba(255,255,255,0.2)",
+        position: "sticky",
+        top: 0,
+        zIndex: 10,
+      }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto", padding: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ background: "linear-gradient(to right, #3b82f6, #6366f1)", padding: 8, borderRadius: 16 }}>
+                <BarChart3 style={{ color: "white", width: 32, height: 32 }} />
+              </div>
+              <div>
+                <h1 style={{
+                  fontSize: 24,
+                  fontWeight: "bold",
+                  background: "linear-gradient(to right, #1e293b, #3b82f6)",
+                  WebkitBackgroundClip: "text",
+                  color: "transparent",
+                }}>Roster Intelligence</h1>
+                <p style={{ fontSize: 12, color: "#64748b" }}>Advanced workforce analytics platform</p>
+              </div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <div style={{
+                backgroundColor: "#d1fae5",
+                color: "#065f46",
+                padding: "4px 12px",
+                borderRadius: 999,
+                fontSize: 12,
+                fontWeight: "500",
+              }}>
+                {roster.length > 1 ? roster.length - 1 : 0} Employees
+              </div>
+              <button onClick={() => window.location.reload()} style={{ padding: 8, borderRadius: 8 }}>
+                <RefreshCw style={{ color: "#64748b", width: 20, height: 20 }} />
+              </button>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
+
+      {/* Body */}
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: 24 }}>
+        {/* Search */}
+        <div style={{ marginBottom: 24, display: "flex", gap: 12 }}>
+          <input
+            type="text"
+            placeholder="Search employees..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ flex: 1, padding: 12, borderRadius: 12, border: "1px solid #cbd5e1" }}
+          />
+          <Search style={{ color: "#64748b", width: 24, height: 24 }} />
+        </div>
+
+        {/* Roster Table */}
+        {roster.length > 0 ? (
+          <div style={{ overflowX: "auto", backgroundColor: "white", borderRadius: 16, border: "1px solid #e2e8f0" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr>
+                  {roster[0].map((header, i) => (
+                    <th key={i} style={{
+                      textAlign: "left",
+                      padding: 12,
+                      background: "#f1f5f9",
+                      color: "#475569",
+                      fontWeight: "600",
+                    }}>{header}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRoster.map((row, i) => (
+                  <tr key={i} style={{ borderTop: "1px solid #e2e8f0" }}>
+                    {row.map((cell, j) => (
+                      <td key={j} style={{ padding: 12, color: "#1e293b" }}>{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p style={{ color: "#64748b" }}>No data found in sheet</p>}
+
+        {/* Insights */}
+        <div style={{ marginTop: 32 }}>
+          <button
+            onClick={handleTranslate}
+            disabled={isGenerating}
+            style={{
+              padding: "12px 20px",
+              borderRadius: 12,
+              background: "#3b82f6",
+              color: "white",
+              fontWeight: "600",
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
+            {isGenerating ? "Generating..." : "Generate Insights"}
+          </button>
+
+          {explanation && (
+            <div style={{
+              marginTop: 16,
+              background: "white",
+              padding: 20,
+              borderRadius: 16,
+              boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+              color: "#1e293b",
+              maxHeight: "400px",
+              overflowY: "auto",
+              lineHeight: 1.6,
+            }}>
+              {explanation.split("\n").map((para, idx) => (
+                <p key={idx} style={{
+                  marginBottom: 12,
+                  fontSize: idx === 0 ? 16 : 15,
+                  fontWeight: idx === 0 ? 600 : 400,
+                  color: idx === 0 ? "#0f172a" : "#334155",
+                }}>{para.trim()}</p>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Analytics Dashboard */}
+        <div style={{ marginTop: 40 }}>
+          <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16, color: "#1e293b" }}>Workforce Analytics</h2>
+
+          {/* Department Count */}
+          <div style={{ marginBottom: 32, background: "white", padding: 20, borderRadius: 16 }}>
+            <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>Employees by Department</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={departmentData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="count" fill="#3b82f6" radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Age Distribution */}
+          <div style={{ marginBottom: 32, background: "white", padding: 20, borderRadius: 16 }}>
+            <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>Age Distribution</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={ageData}
+                  dataKey="value"
+                  nameKey="name"
+                  outerRadius={120}
+                  fill="#8884d8"
+                  label
+                >
+                  {ageData.map((_, i) => (
+                    <Cell key={i} fill={["#3b82f6", "#6366f1", "#06b6d4", "#10b981", "#f59e0b"][i % 5]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Hiring Trends */}
+          <div style={{ background: "white", padding: 20, borderRadius: 16 }}>
+            <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>Hiring Trends</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={hiringData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="year" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey="hires" stroke="#3b82f6" strokeWidth={3} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

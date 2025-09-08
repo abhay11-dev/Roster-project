@@ -30,19 +30,19 @@ It allows users to view roster data, select a preferred language, and generate a
 
 ## 📂 Project Structure
 roster-project/
-│── backend/ # Express.js backend
+roster-project/
+├── backend/ # Express.js backend
 │ ├── server.js # Main server file
 │ ├── package.json
 │
-│── frontend/ # React frontend
+├── frontend/ # React frontend
 │ ├── src/
 │ │ ├── App.jsx # Main React component
 │ │ ├── index.js
 │ ├── package.json
 │
-│── .gitignore
-│── README.md
-
+├── .gitignore
+└── README.md
 
 ---
 

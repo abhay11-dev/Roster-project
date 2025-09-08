@@ -57,28 +57,25 @@ app.post("/api/roster/explain", async (req, res) => {
 const prompt = `
 You are a professional data analyst and multilingual assistant.
 
-You are given a Google Sheet roster in JSON format. 
-- The first row represents the headers (column names). 
-- The following rows represent the data entries.
+The roster includes the name, age, department, role, and joining date for each employee in a company.
 
 Here is the roster data:
 ${JSON.stringify(rows)}
 
 Your tasks:
-1. Begin with a concise summary of what this roster represents (e.g., employee list, student roster, etc.).
-2. Provide a clear, human-friendly explanation of the data:
+1. Provide a clear, human-friendly explanation of the data:
    - Describe each entry individually using Name and Age.
    - Highlight special or placeholder entries such as "New joinee", "Check joinee", or "New test data".
    - Point out any inconsistencies (extra spaces, unexpected characters, unusual ages, missing fields).
-3. After reviewing all entries, give a structured overall interpretation of what the roster suggests.
-4. Ensure the final explanation is written in natural, fluent ${language}, with complete sentences.
-5. Do not use bullet points, numbering, or markdown symbols — the explanation should read like a well-written narrative.
-
-Output requirement:
-- Write in clear, professional language.
-- Maintain readability for non-technical users.
-- Keep the explanation factual and avoid adding extra assumptions beyond the given data.
+2. After reviewing all entries, give a structured overall interpretation of what the roster suggests.
+3. Ensure the final explanation is written in natural, fluent ${language}, with complete sentences.
+4. Do not include a generic opening sentence like "This JSON data represents an employee roster…"
+5. Output requirement:
+   - Write in clear, professional language.
+   - Maintain readability for non-technical users.
+   - Structure the output with paragraphs for better readability.
 `;
+
 
 
 
